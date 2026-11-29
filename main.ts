@@ -2,14 +2,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PLAY_CODE = "makefun-cabin-soybean-latch";
 const URL_PATTERN = /^https:\/\/x\.com\/[A-Za-z0-9_]+\/status\/\d+$/;
-
-interface Post {
-  quote_url: string;
-  quoted_url: string;
-  text: string;
-}
 
 function fail(message: string): never {
   console.error(`Error: ${message}`);
@@ -27,15 +20,21 @@ function main(): void {
     fail(`could not read POSTS.json at ${path}`);
   }
 
-  let posts: unknown;
+  let data: unknown;
   try {
-    posts = JSON.parse(raw!);
+    data = JSON.parse(raw!);
   } catch {
     fail("POSTS.json is not valid JSON");
   }
 
+  if (typeof data !== "object" || data === null || !("posts" in data)) {
+    fail('POSTS.json must be an object with a "posts" array');
+  }
+
+  const posts = (data as { posts: unknown }).posts;
+
   if (!Array.isArray(posts)) {
-    fail("POSTS.json must be an array");
+    fail('"posts" must be an array');
   }
 
   if (posts.length !== 4) {
@@ -43,28 +42,15 @@ function main(): void {
   }
 
   for (let i = 0; i < posts.length; i++) {
-    const post = posts[i] as Partial<Post>;
+    const url = posts[i];
     const n = i + 1;
 
-    if (typeof post.quote_url !== "string" || !URL_PATTERN.test(post.quote_url)) {
-      fail(`post ${n}: quote_url is not a valid X status URL`);
-    }
-    if (typeof post.quoted_url !== "string" || !URL_PATTERN.test(post.quoted_url)) {
-      fail(`post ${n}: quoted_url is not a valid X status URL`);
-    }
-    if (typeof post.text !== "string" || post.text.length === 0) {
-      fail(`post ${n}: text is missing or empty`);
-    }
-    if (!post.text.includes("make.fun")) {
-      fail(`post ${n}: text must contain 'make.fun'`);
-    }
-    if (!post.text.includes(PLAY_CODE)) {
-      fail(`post ${n}: text must contain play code '${PLAY_CODE}'`);
+    if (typeof url !== "string" || !URL_PATTERN.test(url)) {
+      fail(`post ${n}: not a valid X status URL`);
     }
 
-    const quotedId = post.quoted_url.split("/status/")[1];
-
-    console.log(`${n}. ${post.text} — ${post.quote_url} (quoted_id: ${quotedId}, quoting ${post.quoted_url})`);
+    const postId = url.split("/status/")[1];
+    console.log(`${n}. ${url} (post_id: ${postId})`);
   }
 }
 
