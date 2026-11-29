@@ -62,7 +62,9 @@ function main(): void {
       fail(`post ${n}: text must contain play code '${PLAY_CODE}'`);
     }
 
-    console.log(`${n}. ${post.text} — ${post.quote_url} (quoting ${post.quoted_url})`);
+    const quotedId = post.quoted_url.split("/status/")[1];
+
+    console.log(`${n}. ${post.text} — ${post.quote_url} (quoted_id: ${quotedId}, quoting ${post.quoted_url})`);
   }
 }
 
